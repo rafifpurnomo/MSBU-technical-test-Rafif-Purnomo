@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "analyses_application_id_unique" ON "analyses" ("application_id");
