@@ -3,7 +3,7 @@ import { z } from "zod";
 export const requirementAnalysisSchema = z.object({
   requirement: z.string(),
   type: z.enum(["must", "nice"]),
-  verdict: z.enum(["match", "partial", "no_match"]),
+  verdict: z.enum(["met", "partial", "not_met"]),
   evidence: z.string(),
   reason: z.string(),
 });

@@ -3,11 +3,22 @@ import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import jobRoute from "./routes/job.route.js";
 import applicationRoute from "./routes/application.route.js";
+import analysisRoute from "./routes/analysis.route.js";
+import { cors } from "hono/cors";
 
 const app = new Hono();
 
+app.use(
+  "*",
+  cors({
+    origin: "http://localhost:3000",
+    allowMethods: ["GET", "POST", "PATCH", "OPTIONS"],
+    allowHeaders: ["Content-Type", "Authorization"],
+  }),
+);
 app.route("/api/jobs", jobRoute);
 app.route("/api/applications", applicationRoute);
+app.route("/api/analyses", analysisRoute);
 
 const port = Number(process.env.PORT);
 

@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import { applicationService } from "../services/application.service.js";
+import { updateApplicationStatusSchema } from "../schemas/application.schema.js";
 
 export const applicationController = {
   getAllApplications: async (c: Context) => {
@@ -80,6 +81,55 @@ export const applicationController = {
     }
   },
 
+  getApplicationsByEmail: async (c: Context) => {
+    try {
+      const body = await c.req.json<{ email?: string }>();
+      const email = body.email?.trim();
+
+      if (!email) {
+        return c.json(
+          {
+            success: false,
+            message: "Email is required",
+          },
+          400,
+        );
+      }
+
+      const applications =
+        await applicationService.getApplicationsByEmail(email);
+
+      if (!applications || applications.length === 0) {
+        return c.json(
+          {
+            success: false,
+            message: "No applications found for the provided email",
+          },
+          404,
+        );
+      }
+
+      return c.json(
+        {
+          success: true,
+          message: "Applications retrieved successfully",
+          data: applications,
+        },
+        200,
+      );
+    } catch (error) {
+      console.error("Get applications by email error:", error);
+
+      return c.json(
+        {
+          success: false,
+          message: "Internal server error",
+        },
+        500,
+      );
+    }
+  },
+
   createApplication: async (c: Context) => {
     try {
       const formData = await c.req.formData();
@@ -139,6 +189,134 @@ export const applicationController = {
           message,
         },
         isValidationError ? 400 : 500,
+      );
+    }
+  },
+
+  updateApplicationStatus: async (c: Context) => {
+    try {
+      const id = Number(c.req.param("id"));
+
+      if (!Number.isInteger(id) || id <= 0) {
+        return c.json(
+          {
+            success: false,
+            message: "Invalid application ID",
+          },
+          400,
+        );
+      }
+
+      const body = await c.req.json();
+      const validation = updateApplicationStatusSchema.safeParse(body);
+
+      if (!validation.success) {
+        return c.json(
+          {
+            success: false,
+            message: "Invalid status",
+            errors: validation.error.issues,
+          },
+          400,
+        );
+      }
+
+      const application = await applicationService.updateApplicationStatus(
+        id,
+        validation.data.status,
+      );
+
+      if (!application) {
+        return c.json(
+          {
+            success: false,
+            message: "Application not found",
+          },
+          404,
+        );
+      }
+
+      return c.json(
+        {
+          success: true,
+          message: "Application status updated successfully",
+          data: application,
+        },
+        200,
+      );
+    } catch (error) {
+      console.error("Update application status error:", error);
+
+      return c.json(
+        {
+          success: false,
+          message: "Internal server error",
+        },
+        500,
+      );
+    }
+  },
+
+  downloadApplicationCV: async (c: Context) => {
+    try {
+      const id = Number(c.req.param("id"));
+
+      if (!Number.isInteger(id) || id <= 0) {
+        return c.json(
+          {
+            success: false,
+            message: "Invalid application ID",
+          },
+          400,
+        );
+      }
+
+      const result = await applicationService.getApplicationCV(id);
+
+      return new Response(new Uint8Array(result.file), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="${result.fileName}"`,
+          "Content-Length": String(result.file.length),
+        },
+      });
+    } catch (error) {
+      console.error("Download CV error:", error);
+
+      const message =
+        error instanceof Error ? error.message : "Internal server error";
+
+      if (message === "Application not found") {
+        return c.json(
+          {
+            success: false,
+            message,
+          },
+          404,
+        );
+      }
+
+      if (
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "ENOENT"
+      ) {
+        return c.json(
+          {
+            success: false,
+            message: "CV file not found",
+          },
+          404,
+        );
+      }
+
+      return c.json(
+        {
+          success: false,
+          message: "Internal server error",
+        },
+        500,
       );
     }
   },

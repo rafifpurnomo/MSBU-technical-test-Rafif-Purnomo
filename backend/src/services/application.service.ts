@@ -8,6 +8,8 @@ import { db } from "../db/index.js";
 import { jobs } from "../db/schemas/jobs.js";
 import { applications } from "../db/schemas/applications.js";
 import { analysisService } from "./analysis.service.js";
+import { analyses } from "../db/schemas/analyses.js";
+import { readFile } from "node:fs/promises";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
@@ -23,9 +25,13 @@ export const applicationService = {
         analysisStatus: applications.analysisStatus,
         createdAt: applications.createdAt,
         jobTitle: jobs.title,
+
+        //  AI Analysis
+        score: analyses.score,
       })
       .from(applications)
-      .leftJoin(jobs, eq(applications.jobId, jobs.id));
+      .leftJoin(jobs, eq(applications.jobId, jobs.id))
+      .leftJoin(analyses, eq(applications.id, analyses.applicationId));
 
     return result;
   },
@@ -35,19 +41,50 @@ export const applicationService = {
       .select({
         id: applications.id,
         jobId: applications.jobId,
+        jobTitle: jobs.title,
         name: applications.name,
         email: applications.email,
         status: applications.status,
         analysisStatus: applications.analysisStatus,
         createdAt: applications.createdAt,
-        jobTitle: jobs.title,
+
+        // AI Analysis
+        profile: analyses.profile,
+        summary: analyses.summary,
+        score: analyses.score,
+        requirements: analyses.requirements,
       })
       .from(applications)
       .leftJoin(jobs, eq(applications.jobId, jobs.id))
+      .leftJoin(analyses, eq(applications.id, analyses.applicationId))
       .where(eq(applications.id, id))
       .limit(1);
 
     return application;
+  },
+
+  getApplicationsByEmail: async (email: string) => {
+    const result = await db
+      .select({
+        id: applications.id,
+        jobId: applications.jobId,
+        jobTitle: jobs.title,
+        name: applications.name,
+        email: applications.email,
+        status: applications.status,
+        analysisStatus: applications.analysisStatus,
+        createdAt: applications.createdAt,
+
+        // AI Analysis
+        score: analyses.score,
+      })
+
+      .from(applications)
+      .leftJoin(jobs, eq(applications.jobId, jobs.id))
+      .leftJoin(analyses, eq(applications.id, analyses.applicationId))
+      .where(eq(applications.email, email));
+
+    return result;
   },
 
   createApplication: async (data: {
@@ -177,6 +214,48 @@ export const applicationService = {
       email: application.email,
       status: application.status,
       createdAt: application.createdAt,
+    };
+  },
+
+  updateApplicationStatus: async (
+    id: number,
+    status: "new" | "shortlisted" | "rejected",
+  ) => {
+    const [updatedApplication] = await db
+      .update(applications)
+      .set({ status })
+      .where(eq(applications.id, id))
+      .returning({
+        id: applications.id,
+        name: applications.name,
+        email: applications.email,
+        status: applications.status,
+      });
+
+    return updatedApplication;
+  },
+
+  getApplicationCV: async (id: number) => {
+    const [application] = await db
+      .select({
+        cvPath: applications.cvPath,
+        name: applications.name,
+      })
+      .from(applications)
+      .where(eq(applications.id, id))
+      .limit(1);
+
+    if (!application) {
+      throw new Error("Application not found");
+    }
+
+    const filePath = join(process.cwd(), application.cvPath);
+
+    const file = await readFile(filePath);
+
+    return {
+      file,
+      fileName: `${application.name.replace(/[^a-zA-Z0-9_-]/g, "_")}_CV.pdf`,
     };
   },
 };

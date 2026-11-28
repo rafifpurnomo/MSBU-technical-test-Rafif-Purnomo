@@ -1,3 +1,4 @@
+
 import { GoogleGenAI } from "@google/genai";
 
 const ai = new GoogleGenAI({
@@ -9,6 +10,9 @@ export const aiService = {
     const response = await ai.models.generateContent({
       model: process.env.GEMINI_STUDIO_MODEL!,
       contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+      },
     });
 
     const content = response.text;
