@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { searchApplicationsByEmail } from "@/src/api/applications";
 import { ApiError } from "@/src/lib/api-client";
+import { formatApplicationDate } from "@/src/lib/format-date";
 import type { CandidateApplicationStatus } from "@/src/types/api";
 
 const STATUS_LABELS: Record<CandidateApplicationStatus["status"], string> = {
@@ -17,17 +18,6 @@ const STATUS_STYLES: Record<CandidateApplicationStatus["status"], string> = {
   shortlisted: "bg-emerald-50 text-emerald-700",
   rejected: "bg-slate-100 text-slate-600",
 };
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Tanggal tidak tersedia";
-
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(date);
-}
 
 export default function CheckStatusPage() {
   const [email, setEmail] = useState("");
@@ -158,7 +148,7 @@ export default function CheckStatusPage() {
                       </h3>
                       <p className="mt-1 text-sm font-medium text-slate-700">{application.name}</p>
                       <p className="mt-1 break-all text-sm text-slate-600">{application.email}</p>
-                      <p className="mt-3 text-xs text-slate-500">Tanggal melamar: {formatDate(application.createdAt)}</p>
+                      <p className="mt-3 text-xs text-slate-500">Tanggal melamar: {formatApplicationDate(application.createdAt)} WIB</p>
                     </div>
                     <span className={`inline-flex w-fit shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${STATUS_STYLES[application.status]}`}>
                       {STATUS_LABELS[application.status]}

@@ -18,19 +18,22 @@ export const applicationService = {
     const result = await db
       .select({
         id: applications.id,
-        jobId: applications.jobId,
+        jobsId: applications.jobsId,
         name: applications.name,
         email: applications.email,
         status: applications.status,
         analysisStatus: applications.analysisStatus,
         createdAt: applications.createdAt,
-        jobTitle: jobs.title,
+        appliedJob: {
+          jobTitle: jobs.title,
+          jobDescription: jobs.description,
+        },
 
         //  AI Analysis
         score: analyses.score,
       })
       .from(applications)
-      .leftJoin(jobs, eq(applications.jobId, jobs.id))
+      .leftJoin(jobs, eq(applications.jobsId, jobs.jobsId))
       .leftJoin(analyses, eq(applications.id, analyses.applicationId));
 
     return result;
@@ -40,8 +43,11 @@ export const applicationService = {
     const [application] = await db
       .select({
         id: applications.id,
-        jobId: applications.jobId,
-        jobTitle: jobs.title,
+        jobsId: applications.jobsId,
+        appliedJob: {
+          jobTitle: jobs.title,
+          jobDescription: jobs.description,
+        },
         name: applications.name,
         email: applications.email,
         status: applications.status,
@@ -55,7 +61,7 @@ export const applicationService = {
         requirements: analyses.requirements,
       })
       .from(applications)
-      .leftJoin(jobs, eq(applications.jobId, jobs.id))
+      .leftJoin(jobs, eq(applications.jobsId, jobs.jobsId))
       .leftJoin(analyses, eq(applications.id, analyses.applicationId))
       .where(eq(applications.id, id))
       .limit(1);
@@ -67,7 +73,7 @@ export const applicationService = {
     const result = await db
       .select({
         id: applications.id,
-        jobId: applications.jobId,
+        jobsId: applications.jobsId,
         jobTitle: jobs.title,
         name: applications.name,
         email: applications.email,
@@ -80,7 +86,7 @@ export const applicationService = {
       })
 
       .from(applications)
-      .leftJoin(jobs, eq(applications.jobId, jobs.id))
+      .leftJoin(jobs, eq(applications.jobsId, jobs.jobsId))
       .leftJoin(analyses, eq(applications.id, analyses.applicationId))
       .where(eq(applications.email, email));
 
@@ -88,15 +94,20 @@ export const applicationService = {
   },
 
   createApplication: async (data: {
-    jobId: string;
+    jobsId: number;
     name: string;
     email: string;
     cv: File;
   }) => {
-    const { jobId, name, email, cv } = data;
+    const { jobsId, name, email, cv } = data;
 
-    if (!jobId || !name.trim() || !email.trim()) {
-      throw new Error("Job ID, name, and email are required");
+    if (
+      !Number.isInteger(jobsId) ||
+      jobsId <= 0 ||
+      !name.trim() ||
+      !email.trim()
+    ) {
+      throw new Error("Valid jobsId, name, and email are required");
     }
 
     if (cv.size === 0 || cv.size > MAX_FILE_SIZE) {
@@ -106,7 +117,7 @@ export const applicationService = {
     const [job] = await db
       .select()
       .from(jobs)
-      .where(eq(jobs.id, jobId))
+      .where(eq(jobs.jobsId, jobsId))
       .limit(1);
 
     if (!job) {
@@ -163,7 +174,7 @@ export const applicationService = {
       const [createdApplication] = await db
         .insert(applications)
         .values({
-          jobId,
+          jobsId,
           name: name.trim(),
           email: email.trim(),
           cvPath: relativePath,
@@ -184,7 +195,7 @@ export const applicationService = {
         .where(eq(applications.id, application.id));
 
       const analysisResult = await analysisService.analyzeCV(
-        jobId,
+        jobsId,
         extractedText,
       );
 
@@ -209,7 +220,7 @@ export const applicationService = {
     // 5. Kembalikan informasi aman untuk kandidat
     return {
       id: application.id,
-      jobId: application.jobId,
+      jobsId: application.jobsId,
       name: application.name,
       email: application.email,
       status: application.status,
@@ -227,6 +238,7 @@ export const applicationService = {
       .where(eq(applications.id, id))
       .returning({
         id: applications.id,
+        jobsId: applications.jobsId,
         name: applications.name,
         email: applications.email,
         status: applications.status,

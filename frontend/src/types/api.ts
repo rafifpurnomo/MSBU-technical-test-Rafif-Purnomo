@@ -12,12 +12,13 @@ export type AnalysisStatus =
 
 export interface JobRequirement {
   id: number;
-  jobId: string;
+  jobsId: number;
   description: string;
   type: RequirementType;
 }
 
 export interface Job {
+  jobsId: number;
   id: string;
   title: string;
   description: string;
@@ -42,10 +43,15 @@ export interface RequirementAnalysis {
   reason: string;
 }
 
+export interface AppliedJob {
+  jobTitle: string | null;
+  jobDescription: string | null;
+}
+
 /** Safe confirmation returned to the candidate after submitting an application. */
 export interface CandidateApplicationConfirmation {
   id: number;
-  jobId: string;
+  jobsId: number;
   name: string;
   email: string;
   status: ApplicationStatus;
@@ -55,20 +61,20 @@ export interface CandidateApplicationConfirmation {
 /** Summary row returned by GET /api/applications for the HR interface. */
 export interface ApplicationSummary {
   id: number;
-  jobId: string;
+  jobsId: number;
   name: string;
   email: string;
   status: ApplicationStatus;
   analysisStatus: AnalysisStatus;
   createdAt: string;
-  jobTitle: string | null;
+  appliedJob: AppliedJob | null;
   score: number | null;
 }
 
 /** Candidate-safe fields used by POST /api/applications/search. */
 export interface CandidateApplicationStatus {
   id: number;
-  jobId: string;
+  jobsId: number;
   jobTitle: string | null;
   name: string;
   email: string;
@@ -79,8 +85,8 @@ export interface CandidateApplicationStatus {
 /** Detail returned by GET /api/applications/:id for the HR interface. */
 export interface ApplicationDetail {
   id: number;
-  jobId: string;
-  jobTitle: string | null;
+  jobsId: number;
+  appliedJob: AppliedJob | null;
   name: string;
   email: string;
   status: ApplicationStatus;
@@ -100,6 +106,7 @@ export interface ApiResponse<T> {
 
 export interface RetryAnalysisResult {
   applicationId: number;
+  jobsId: number;
   analysisStatus: "completed";
   analysis: {
     id: number;

@@ -4,6 +4,7 @@ import {
   varchar,
   timestamp,
   pgEnum,
+  integer,
 } from "drizzle-orm/pg-core";
 
 import { jobs } from "./jobs.js";
@@ -24,9 +25,9 @@ export const analysisStatusEnum = pgEnum("analysis_status", [
 export const applications = pgTable("applications", {
   id: serial("id").primaryKey(),
 
-  jobId: varchar("job_id", { length: 100 })
+  jobsId: integer("jobs_id")
     .notNull()
-    .references(() => jobs.id),
+    .references(() => jobs.jobsId, { onDelete: "cascade" }),
 
   name: varchar("name", { length: 255 }).notNull(),
 

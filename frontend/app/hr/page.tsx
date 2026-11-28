@@ -172,7 +172,7 @@ export default function HrDashboardPage() {
                         {application.name}
                       </p>
                       <p className="mt-0.5 truncate text-sm text-slate-500">
-                        {application.jobTitle ?? "Lowongan tidak tersedia"} ·{" "}
+                        {application.appliedJob?.jobTitle ?? "Lowongan tidak tersedia"} ·{" "}
                         {application.email}
                       </p>
                     </div>

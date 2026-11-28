@@ -9,7 +9,7 @@ import type {
 } from "@/src/types/api";
 
 export interface SubmitApplicationInput {
-  jobId: string;
+  jobsId: number;
   name: string;
   email: string;
   cv: File;
@@ -19,7 +19,7 @@ export async function submitApplication(
   input: SubmitApplicationInput,
 ): Promise<CandidateApplicationConfirmation> {
   const formData = new FormData();
-  formData.append("jobId", input.jobId);
+  formData.append("jobsId", String(input.jobsId));
   formData.append("name", input.name);
   formData.append("email", input.email);
   formData.append("cv", input.cv);
@@ -67,9 +67,13 @@ export async function getApplicationById(
 export async function updateApplicationStatus(
   id: number | string,
   status: ApplicationStatus,
-): Promise<Pick<ApplicationDetail, "id" | "name" | "email" | "status">> {
+): Promise<
+  Pick<ApplicationDetail, "id" | "jobsId" | "name" | "email" | "status">
+> {
   const response = await apiRequest<
-    ApiResponse<Pick<ApplicationDetail, "id" | "name" | "email" | "status">>
+    ApiResponse<
+      Pick<ApplicationDetail, "id" | "jobsId" | "name" | "email" | "status">
+    >
   >(`/api/applications/${encodeURIComponent(String(id))}/status`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },

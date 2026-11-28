@@ -134,13 +134,13 @@ export const applicationController = {
     try {
       const formData = await c.req.formData();
 
-      const jobId = formData.get("jobId");
+      const jobsIdValue = formData.get("jobsId");
       const name = formData.get("name");
       const email = formData.get("email");
       const cv = formData.get("cv");
 
       if (
-        typeof jobId !== "string" ||
+        typeof jobsIdValue !== "string" ||
         typeof name !== "string" ||
         typeof email !== "string" ||
         !(cv instanceof File)
@@ -148,14 +148,22 @@ export const applicationController = {
         return c.json(
           {
             success: false,
-            message: "Please provide jobId, name, email, and CV",
+            message: "Please provide jobsId, name, email, and CV",
           },
           400,
         );
       }
 
+      const jobsId = Number(jobsIdValue);
+      if (!Number.isInteger(jobsId) || jobsId <= 0) {
+        return c.json(
+          { success: false, message: "Invalid jobsId" },
+          400,
+        );
+      }
+
       const application = await applicationService.createApplication({
-        jobId,
+        jobsId,
         name,
         email,
         cv,

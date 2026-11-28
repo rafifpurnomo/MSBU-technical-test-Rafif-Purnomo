@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getJobs } from "@/src/api/jobs";
+import { getJobById } from "@/src/api/jobs";
 import ApplyForm from "./apply-form";
 export const instant = false;
 
@@ -11,8 +11,15 @@ export default async function ApplyPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const jobs = await getJobs();
-  const job = jobs.find((item) => item.id === id);
+  const jobsId = Number(id);
+  if (!Number.isInteger(jobsId) || jobsId <= 0) notFound();
+
+  let job;
+  try {
+    job = await getJobById(jobsId);
+  } catch {
+    notFound();
+  }
 
   if (!job) notFound();
 
@@ -36,7 +43,7 @@ export default async function ApplyPage({
       </header>
 
       <div className="mx-auto max-w-3xl px-5 py-8 sm:px-8 sm:py-12">
-        <Link href={`/jobs/${encodeURIComponent(job.id)}`} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-blue-700">
+        <Link href={`/jobs/${job.jobsId}`} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-blue-700">
           <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
             <path strokeLinecap="round" strokeLinejoin="round" d="M19 12H5m6 6-6-6 6-6" />
           </svg>
@@ -49,7 +56,7 @@ export default async function ApplyPage({
           <p className="mt-2 text-slate-600">Lengkapi data berikut untuk melamar sebagai {job.title}.</p>
         </div>
 
-        <ApplyForm jobId={job.id} jobTitle={job.title} />
+        <ApplyForm jobsId={job.jobsId} jobTitle={job.title} />
       </div>
 
       <footer className="mt-8 border-t border-slate-200 bg-white">

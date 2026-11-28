@@ -22,10 +22,10 @@ function validatePdf(file: File): string | null {
 }
 
 export default function ApplyForm({
-  jobId,
+  jobsId,
   jobTitle,
 }: {
-  jobId: string;
+  jobsId: number;
   jobTitle: string;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -68,7 +68,7 @@ export default function ApplyForm({
     setIsSubmitting(true);
     try {
       const result = await submitApplication({
-        jobId,
+        jobsId,
         name,
         email,
         cv: fileValue,

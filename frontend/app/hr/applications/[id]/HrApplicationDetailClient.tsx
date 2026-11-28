@@ -12,6 +12,7 @@ import {
   downloadApplicationCV,
 } from "@/src/api/applications";
 import { ApiError } from "@/src/lib/api-client";
+import { formatApplicationDate } from "@/src/lib/format-date";
 import type {
   AnalysisStatus,
   ApplicationDetail,
@@ -50,19 +51,6 @@ const VERDICT_STYLES: Record<RequirementAnalysis["verdict"], string> = {
   partial: "bg-amber-50 text-amber-700",
   not_met: "bg-rose-50 text-rose-700",
 };
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Tanggal tidak tersedia";
-
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
 
 function DetailSkeleton() {
   return (
@@ -381,6 +369,7 @@ export default function HrApplicationDetailPage() {
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-lg font-bold text-blue-700">
                   {application.name.trim().slice(0, 1).toUpperCase() || "?"}
                 </div>
+
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-[0.12em] text-blue-700">
                     Profil kandidat
@@ -394,11 +383,41 @@ export default function HrApplicationDetailPage() {
                   >
                     {application.email}
                   </a>
-                  <p className="mt-4 text-sm font-medium text-slate-800">
-                    {application.jobTitle ?? "Lowongan tidak tersedia"}
-                  </p>
+
+                  <details className="group mt-4 max-w-2xl rounded-xl border border-slate-200 bg-slate-50">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 outline-none transition hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-600 [&::-webkit-details-marker]:hidden">
+                      <span>
+                        Lowongan yang dilamar:{" "}
+                        {application.appliedJob?.jobTitle ??
+                          "Lowongan tidak tersedia"}
+                      </span>
+                      <svg
+                        aria-hidden="true"
+                        className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="m6 9 6 6 6-6"
+                        />
+                      </svg>
+                    </summary>
+                    <div className="border-t border-slate-200 px-4 py-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Deskripsi lowongan
+                      </p>
+                      <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">
+                        {application.appliedJob?.jobDescription ??
+                          "Deskripsi lowongan tidak tersedia."}
+                      </p>
+                    </div>
+                  </details>
                   <p className="mt-1 text-xs text-slate-500">
-                    Melamar pada {formatDate(application.createdAt)}
+                    Melamar pada {formatApplicationDate(application.createdAt)} WIB
                   </p>
                 </div>
               </div>

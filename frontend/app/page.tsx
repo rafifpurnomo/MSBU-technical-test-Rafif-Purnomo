@@ -206,7 +206,7 @@ export default function Home() {
 
               return (
                 <article
-                  key={job.id}
+                  key={job.jobsId}
                   className="group flex min-h-[270px] flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm shadow-slate-900/[0.025] transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg hover:shadow-slate-900/[0.06]"
                 >
                   <div className="mb-5 flex items-start justify-between gap-4">
@@ -231,7 +231,7 @@ export default function Home() {
                   </div>
                   <div className="mt-6 border-t border-slate-100 pt-4">
                     <Link
-                      href={`/jobs/${encodeURIComponent(job.id)}`}
+                      href={`/jobs/${job.jobsId}`}
                       aria-label={`Lihat detail lowongan ${job.title}`}
                       className="group/link inline-flex items-center gap-2 text-sm font-semibold text-blue-700 transition hover:text-blue-900 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
                     >

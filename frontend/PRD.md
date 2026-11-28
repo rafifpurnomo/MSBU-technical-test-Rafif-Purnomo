@@ -359,7 +359,7 @@ Catatan penting:
 - Periksa format request dan response aktual.
 - Jangan mengasumsikan endpoint job creation atau job detail sudah tersedia.
 - Jika ada endpoint yang belum tersedia, catat sebagai dependency dan jangan membuat mock API tanpa persetujuan.
-- Untuk upload CV gunakan `multipart/form-data` dengan field `jobId`, `name`, `email`, dan `cv`, sesuai kontrak backend.
+- Untuk upload CV gunakan `multipart/form-data` dengan field `jobsId`, `name`, `email`, dan `cv`, sesuai kontrak backend.
 - Jangan mengatur `Content-Type` secara manual untuk FormData; biarkan browser menentukan multipart boundary.
 
 ## 8. Data & Business Rules

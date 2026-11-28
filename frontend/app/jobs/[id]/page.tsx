@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getJobs } from "@/src/api/jobs";
+import { getJobById } from "@/src/api/jobs";
 import type { JobRequirement } from "@/src/types/api";
 export const instant = false;
 
@@ -68,8 +68,15 @@ export default async function JobDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const jobs = await getJobs();
-  const job = jobs.find((item) => item.id === id);
+  const jobsId = Number(id);
+  if (!Number.isInteger(jobsId) || jobsId <= 0) notFound();
+
+  let job;
+  try {
+    job = await getJobById(jobsId);
+  } catch {
+    notFound();
+  }
 
   if (!job) notFound();
 
@@ -186,7 +193,7 @@ export default async function JobDetailPage({
                 Siapkan dirimu untuk mengambil langkah berikutnya dalam karier.
               </p>
               <Link
-                href={`/jobs/${encodeURIComponent(job.id)}/apply`}
+                href={`/jobs/${job.jobsId}/apply`}
                 className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               >
                 Apply

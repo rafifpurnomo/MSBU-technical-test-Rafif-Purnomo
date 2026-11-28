@@ -1,13 +1,14 @@
 import "dotenv/config";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { db } from "../index.js";
 import { jobs } from "../schemas/jobs.js";
 import { requirements } from "../schemas/requirements.js";
 
 interface JobDataset {
+  jobsId?: number;
   id: string;
   title: string;
   description: string;
@@ -19,33 +20,52 @@ interface JobDataset {
 
 async function seedJobs() {
   try {
-    const filePath = resolve(process.cwd(), "../dataset/jobs.json");
+    const filePath = resolve(process.cwd(), "src/db/data/jobs.json");
 
     const fileContent = await readFile(filePath, "utf-8");
     const jobData: JobDataset[] = JSON.parse(fileContent);
 
     await db.transaction(async (tx) => {
-      for (const job of jobData) {
-        const { requirements: jobRequirements, ...jobInfo } = job;
+      await tx.execute(sql`LOCK TABLE ${jobs} IN SHARE ROW EXCLUSIVE MODE`);
+      await tx.execute(sql`
+        WITH sequence_state AS (
+          SELECT
+            COALESCE(MAX(jobs_id), 0) AS max_id,
+            (SELECT last_value FROM jobs_jobs_id_seq) AS sequence_value
+          FROM ${jobs}
+        )
+        SELECT setval(
+          pg_get_serial_sequence('jobs', 'jobs_id'),
+          GREATEST(COALESCE(sequence_value, 0), max_id, 1),
+          GREATEST(COALESCE(sequence_value, 0), max_id) > 0
+        )
+        FROM sequence_state
+      `);
 
-        await tx
+      for (const job of jobData) {
+        const { id, title, description, requirements: jobRequirements } = job;
+
+        const [savedJob] = await tx
           .insert(jobs)
-          .values(jobInfo)
+          .values({ id, title, description })
           .onConflictDoUpdate({
             target: jobs.id,
             set: {
-              title: jobInfo.title,
-              description: jobInfo.description,
+              title,
+              description,
               updatedAt: new Date(),
             },
-          });
+          })
+          .returning();
 
-        await tx.delete(requirements).where(eq(requirements.jobId, job.id));
+        await tx
+          .delete(requirements)
+          .where(eq(requirements.jobsId, savedJob.jobsId));
 
         if (jobRequirements.length > 0) {
           await tx.insert(requirements).values(
             jobRequirements.map((req) => ({
-              jobId: job.id,
+              jobsId: savedJob.jobsId,
               description: req.text,
               type: req.type,
             })),

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import HrShell from "@/app/hr/components/hr-shell";
 import { ApplicationEmptyState, ApplicationLoadError } from "@/app/hr/components/application-states";
 import { useApplications } from "@/src/hooks/use-applications";
+import { formatApplicationDate } from "@/src/lib/format-date";
 import type { AnalysisStatus, ApplicationStatus } from "@/src/types/api";
 
 type StatusFilter = "all" | ApplicationStatus;
@@ -34,17 +35,6 @@ const ANALYSIS_STATUS_STYLES: Record<AnalysisStatus, string> = {
   completed: "bg-emerald-50 text-emerald-700",
   failed: "bg-rose-50 text-rose-700",
 };
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(date);
-}
 
 function ApplicationsTableSkeleton() {
   return (
@@ -149,8 +139,8 @@ export default function HrApplicationsPage() {
                       <p className="max-w-[220px] truncate text-sm font-semibold text-slate-900">{application.name}</p>
                       <p className="mt-1 max-w-[220px] truncate text-xs text-slate-500">{application.email}</p>
                     </td>
-                    <td className="max-w-[220px] px-4 py-4 text-sm text-slate-700">{application.jobTitle ?? "—"}</td>
-                    <td className="whitespace-nowrap px-4 py-4 text-sm text-slate-600">{formatDate(application.createdAt)}</td>
+                    <td className="max-w-[220px] px-4 py-4 text-sm text-slate-700">{application.appliedJob?.jobTitle ?? "—"}</td>
+                    <td className="whitespace-nowrap px-4 py-4 text-sm text-slate-600">{formatApplicationDate(application.createdAt)} WIB</td>
                     <td className="whitespace-nowrap px-4 py-4 text-sm font-semibold text-slate-800">
                       {application.analysisStatus === "completed" && application.score !== null ? `${application.score}/100` : "—"}
                     </td>
