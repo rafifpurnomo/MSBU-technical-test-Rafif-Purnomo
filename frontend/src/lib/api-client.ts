@@ -1,4 +1,11 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
+function getApiBaseUrl(): string | undefined {
+  const configuredUrl =
+    typeof window === "undefined"
+      ? (process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL)
+      : process.env.NEXT_PUBLIC_API_URL;
+
+  return configuredUrl?.replace(/\/+$/, "");
+}
 
 export class ApiError extends Error {
   constructor(
@@ -28,11 +35,12 @@ export async function apiRequest<T>(
   path: string,
   init?: RequestInit,
 ): Promise<T> {
-  if (!API_BASE_URL) {
+  const apiBaseUrl = getApiBaseUrl();
+  if (!apiBaseUrl) {
     throw new Error("NEXT_PUBLIC_API_URL is not configured.");
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, init);
+  const response = await fetch(`${apiBaseUrl}${path}`, init);
   const contentType = response.headers.get("content-type") ?? "";
   const isJson = contentType.toLowerCase().includes("application/json");
   let payload: unknown;

@@ -45,18 +45,29 @@ async function seedJobs() {
       for (const job of jobData) {
         const { id, title, description, requirements: jobRequirements } = job;
 
-        const [savedJob] = await tx
-          .insert(jobs)
-          .values({ id, title, description })
-          .onConflictDoUpdate({
-            target: jobs.id,
-            set: {
-              title,
+        const [existingJob] = await tx
+          .select()
+          .from(jobs)
+          .where(sql`${jobs.id} = ${id} AND ${jobs.title} = ${title}`)
+          .limit(1);
+
+        let savedJob;
+
+        if (existingJob) {
+          [savedJob] = await tx
+            .update(jobs)
+            .set({
               description,
               updatedAt: new Date(),
-            },
-          })
-          .returning();
+            })
+            .where(eq(jobs.jobsId, existingJob.jobsId))
+            .returning();
+        } else {
+          [savedJob] = await tx
+            .insert(jobs)
+            .values({ id, title, description })
+            .returning();
+        }
 
         await tx
           .delete(requirements)

@@ -29,11 +29,24 @@ export default function ApplyForm({
   jobTitle: string;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedFileName, setSelectedFileName] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmation, setConfirmation] =
     useState<CandidateApplicationConfirmation | null>(null);
+
+  const selectFile = (file?: File) => {
+    if (!file) return;
+    const fileError = validatePdf(file);
+    setError(fileError);
+    if (fileError) {
+      setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    setSelectedFile(file);
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -42,7 +55,6 @@ export default function ApplyForm({
     const formData = new FormData(event.currentTarget);
     const name = String(formData.get("name") ?? "").trim();
     const email = String(formData.get("email") ?? "").trim();
-    const fileValue = formData.get("cv");
 
     if (!name || !email) {
       setError("Nama dan email wajib diisi.");
@@ -54,14 +66,8 @@ export default function ApplyForm({
       return;
     }
 
-    if (!(fileValue instanceof File) || fileValue.size === 0) {
+    if (!selectedFile) {
       setError("Pilih file CV dalam format PDF.");
-      return;
-    }
-
-    const fileError = validatePdf(fileValue);
-    if (fileError) {
-      setError(fileError);
       return;
     }
 
@@ -71,7 +77,7 @@ export default function ApplyForm({
         jobsId,
         name,
         email,
-        cv: fileValue,
+        cv: selectedFile,
       });
       setConfirmation(result);
     } catch (caughtError) {
@@ -178,35 +184,81 @@ export default function ApplyForm({
           />
         </div>
         <div>
-          <label
-            htmlFor="cv"
-            className="mb-2 block text-sm font-semibold text-slate-800"
-          >
+          <span className="mb-2 block text-sm font-semibold text-slate-800">
             CV (PDF)
-          </label>
+          </span>
           <input
             ref={fileInputRef}
             id="cv"
             name="cv"
             type="file"
             accept="application/pdf,.pdf"
-            required
             disabled={isSubmitting}
             onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              setError(file ? validatePdf(file) : null);
-              setSelectedFileName(file?.name ?? "");
+              selectFile(event.currentTarget.files?.[0]);
             }}
-            className="block w-full cursor-pointer rounded-xl border border-slate-300 bg-white text-sm text-slate-600 file:mr-4 file:cursor-pointer file:border-0 file:bg-slate-50 file:px-4 file:py-3 file:text-sm file:font-semibold file:text-blue-700 hover:file:bg-blue-50 disabled:cursor-not-allowed"
+            className="sr-only"
           />
-          <p className="mt-2 text-xs leading-5 text-slate-500">
-            PDF maksimal 5 MB. Pastikan dokumen memiliki teks yang dapat dibaca.
-          </p>
-          {selectedFileName && (
-            <p className="mt-2 truncate text-xs font-medium text-slate-700">
-              File dipilih: {selectedFileName}
-            </p>
+          <label
+            htmlFor="cv"
+            onDragEnter={(event) => {
+              event.preventDefault();
+              if (!isSubmitting) setIsDraggingFile(true);
+            }}
+            onDragOver={(event) => event.preventDefault()}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                setIsDraggingFile(false);
+              }
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setIsDraggingFile(false);
+              if (isSubmitting) return;
+              const file = event.dataTransfer.files[0];
+              if (file && fileInputRef.current) {
+                const transfer = new DataTransfer();
+                transfer.items.add(file);
+                fileInputRef.current.files = transfer.files;
+              }
+              selectFile(file);
+            }}
+            className={`flex min-h-40 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 py-6 text-center transition ${
+              isSubmitting
+                ? "cursor-not-allowed border-slate-200 bg-slate-50 opacity-60"
+                : isDraggingFile
+                  ? "border-blue-600 bg-blue-50"
+                  : "border-slate-300 bg-slate-50/70 hover:border-blue-500 hover:bg-blue-50/50"
+            }`}
+          >
+            <svg aria-hidden="true" className="mb-3 h-8 w-8 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0L7 9m5-5 5 5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5" />
+            </svg>
+            <span className="text-sm font-semibold text-slate-800">
+              {selectedFile ? selectedFile.name : "Seret dan lepas CV di sini"}
+            </span>
+            <span className="mt-1 text-xs text-slate-500">
+              atau <span className="font-semibold text-blue-700">pilih file dari komputer</span>
+            </span>
+            <span className="mt-2 text-xs text-slate-500">PDF maksimal 5 MB</span>
+          </label>
+          {selectedFile && (
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => {
+                setSelectedFile(null);
+                setError(null);
+                if (fileInputRef.current) fileInputRef.current.value = "";
+              }}
+              className="mt-2 text-sm font-medium text-rose-700 hover:text-rose-800 disabled:opacity-60"
+            >
+              Hapus file
+            </button>
           )}
+          <p className="mt-2 text-xs leading-5 text-slate-500">
+            Pastikan dokumen memiliki teks yang dapat dibaca.
+          </p>
         </div>
       </div>
 

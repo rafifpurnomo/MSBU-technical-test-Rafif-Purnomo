@@ -1,5 +1,16 @@
 # Update History
 
+## 2026-11-29 — Docker Compose untuk ATS
+
+- Menambahkan konfigurasi Docker production untuk backend Hono dan frontend Next.js standalone, plus PostgreSQL di `docker-compose.yml`.
+- Menjalankan Drizzle migrations sebelum API menerima request, menunggu PostgreSQL sehat, dan menyimpan database serta CV di named volumes.
+- Memisahkan URL API browser dan SSR, menambahkan contoh environment root, serta mengecualikan `.env` dari Git dan build context.
+
+## 2026-11-29 — Perbaikan waktu pengajuan
+
+- Memastikan PostgreSQL `timestamp` tanpa zona waktu dibaca sebagai waktu WIB (UTC+7), agar serialisasi backend tidak bergantung pada zona waktu mesin.
+- Ini mencegah waktu pengajuan bergeser tujuh jam saat ditampilkan sebagai WIB.
+
 ## 2026-11-29 — Detail lowongan khusus HR
 
 - Mendesain ulang halaman detail HR agar menjadi tampilan manajemen internal yang berbeda dari portal kandidat.
@@ -88,3 +99,9 @@
 - Added TypeScript contracts and API functions for jobs, applications, status updates, and analysis retry.
 - Kept candidate submission confirmation separate from HR analysis response types.
 - Verified routes, payloads, and response shapes against the current backend implementation.
+
+## 2026-11-29 — Drag-and-drop CV upload
+
+- Replaced the application form's standard file picker display with an accessible drag-and-drop area that also opens the computer file picker.
+- Kept PDF-only and 5 MB validation, showed the selected filename, and added a way to remove the file before submission.
+- Kept the existing application API submission contract unchanged.

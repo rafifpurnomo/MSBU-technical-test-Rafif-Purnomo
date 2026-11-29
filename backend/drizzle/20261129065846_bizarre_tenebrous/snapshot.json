@@ -1,0 +1,40 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3e4fa3ee-ca6d-47f8-874c-f63e8e2728c8",
+  "prevIds": [
+    "03498194-aba5-46bd-99e6-f222fc34be5f"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "jobs"
+      ],
+      "writes": [
+        "s|uq|public.jobs.jobs_id_key",
+        "n|uq|public.jobs.jobs_id_key",
+        "e|uq|public.jobs.jobs_id_key",
+        "n|con|public.jobs.jobs_id_key",
+        "n|rel|public.jobs_id_key"
+      ],
+      "reads": [
+        "n|tbl|public.jobs",
+        "n|sch|public",
+        "e|col|public.jobs.id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.jobs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"jobs\",\"jobs_id_key\"]"
+    }
+  ]
+}
